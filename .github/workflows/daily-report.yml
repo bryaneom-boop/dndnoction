@@ -2,11 +2,12 @@ name: Daily Project Report
 
 on:
   schedule:
-    # GitHub Actions cron 은 UTC 기준. 06:18 KST = 21:18 UTC (전날)
-    # 정각(분=0)은 전 세계 작업이 몰려 지연/누락되므로 일부러 어긋난 분을 사용
-    # 요일(0=일~4=목, UTC 기준)을 지정해 KST 월~금 아침에만 발송, 주말 제외
-    - cron: "18 21 * * 0-4"
-  workflow_dispatch: {}
+    # GitHub Actions cron 은 UTC 기준. KST 09:11 = 00:11 UTC (KST - 9시간)
+    - cron: "11 0 * * *"
+  workflow_dispatch: {}   # Actions 탭에서 수동 실행 버튼
+
+permissions:
+  contents: write   # web.py 의 sent_bids.json(중복방지 로그)을 저장소에 커밋백하기 위함
 
 jobs:
   send:
@@ -37,3 +38,24 @@ jobs:
           MAIL_CALVIN: ${{ secrets.MAIL_CALVIN }}
           MAIL_JASON: ${{ secrets.MAIL_JASON }}
         run: python send_reports.py --send
+
+      - name: Korail bid search (web.py)
+        if: always()   # 앞 단계가 실패해도 코레일 검색은 실행
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        run: python web.py
+
+      - name: Persist sent_bids.json
+        if: always()   # 위 단계 결과와 무관하게 로그 변경분 저장
+        run: |
+          if [ -n "$(git status --porcelain sent_bids.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add sent_bids.json
+            git commit -m "chore: update sent_bids.json [skip ci]"
+            git push
+          else
+            echo "sent_bids.json 변경 없음 - 커밋 스킵"
+          fi
