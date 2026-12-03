@@ -54,3 +54,10 @@ RECIPIENTS = {
     "Calvin": _secret("MAIL_CALVIN"),   # 관리자
     "Jason": _secret("MAIL_JASON"),     # 관리자
 }
+
+# ----------------------------------------------------------------------
+# web.py (코레일 입찰공고 알림) Gmail 설정
+# ----------------------------------------------------------------------
+KORAIL_GMAIL_USER = _secret("GMAIL_USER")              # 보내는 Gmail
+KORAIL_GMAIL_APP_PASSWORD = _secret("GMAIL_APP_PASSWORD")  # 앱 비밀번호
+KORAIL_MAIL_TO = _secret("MAIL_TO")                    # 받는 사람(콤마 구분)
